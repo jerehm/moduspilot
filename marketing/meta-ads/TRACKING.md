@@ -13,18 +13,19 @@ Set up Nov 24 2026. Read this before touching the Meta ads or answering "how are
 - Ads (6), each with a 4:5 image for feeds and a 9:16 image for Stories and Reels:
   - M03 Sticky note
   - M03B Sticky tabs
-  - M03C Sticky price
+  - M04 Wake up to a plan (this ad was M03C Sticky price until Nov 29; same ad ID 52637068406792, renamed, new image and text, utm_content=M04)
   - M01 The math (competitor prices checked Nov 24 2026: ChatGPT Plus $20, Claude Pro $20, Google AI Pro $19.99; check again before reusing)
   - M02 Ask once compare three (cards are crops of the real compare screenshot)
   - M05 Every model
 - Every Advantage+ creative enhancement is off (overlays, touch-ups, text improvements, CTA, music, animation, AI images). Only Flex media is on.
-- Link: `https://moduspilot.com/start` with `utm_source=meta&utm_medium=paid&utm_campaign=us_subscribe_test&utm_content=<code>` (M01, M02, M03, M03B, M03C, M05). /start is one landing page for all six ads (`apps/web/app/start/page.tsx`, live since Nov 24). Only its headline changes, picked from utm_content to match the ad. Its button goes to `/login?plan=modus&cadence=monthly&promo=ONEDOLLAR` with the ad's UTMs carried along. Not indexed.
+- Link: `https://moduspilot.com/start` with `utm_source=meta&utm_medium=paid&utm_campaign=us_subscribe_test&utm_content=<code>` (M01, M02, M03, M03B, M04, M05). /start is one landing page for all six ads (`apps/web/app/start/page.tsx`, live since Nov 24). Only its headline changes, picked from utm_content to match the ad. Its button goes to `/login?plan=modus&cadence=monthly&promo=ONEDOLLAR` with the ad's UTMs carried along. Not indexed.
 - Ad path since Nov 26 2026 (commit d4371b7): a new account arriving with `utm_source=meta` skips onboarding and goes straight to checkout, where ONEDOLLAR is applied server-side ("$1 today, then $28 a month"). After paying, a one-time "about you" screen, then the app. Inside the Instagram/Facebook in-app browser, login puts Apple and email first, because Google sign-in is blocked in in-app browsers. `utm_source=meta` is what triggers this path, so every ad must keep it in its URL parameters.
 - Checked Nov 26 2026 in Ads Manager: all six ads have Website URL `https://moduspilot.com/start` and URL parameters `utm_source=meta&utm_medium=paid&utm_campaign=us_subscribe_test&utm_content=<code>` with the right code. Ads Manager's "Preview URL" opens /start with only `?fbclid=fbclid` (Meta does not add the URL parameters to the preview), so the preview shows the general headline; real ad clicks carry the parameters.
 - Pixel check Nov 26 2026 (Events Manager → Test events): opening /start fired PageView from the browser, status Processed. Meta's test panel shows the URL as `https://moduspilot.com/` only.
 - Offer: **$1 for the first month, then $28 a month, ends Dec 31 2026 at 11:59 pm Pacific.** Stripe promotion code `ONEDOLLAR` on a $27-off coupon: applies once, MODUS product only, first-time customers only, expires at the same moment (promotion code `promo_1UfGdbC8YojAhwhfnQ5iImQ6`, coupon `hKJEDRsA`, created Nov 24, confirmed Nov 26). Script that creates it: `marketing/meta-ads/stripe/q4-dollar-offer.mjs`. The page reads `apps/web/lib/offer.ts` and saves the code in localStorage (`modus-promo`); /login saves it again from the link's `promo=ONEDOLLAR`. The checkout page sends the saved code to `app/api/stripe/checkout/route.ts`, which attaches it to the Checkout Session when it is created (MODUS monthly only). Stripe refuses ONEDOLLAR when it is applied from the browser, which is why it had 0 redemptions until Nov 26. After Dec 31 the page drops the offer by itself. To extend or end it, change Stripe first, then `lib/offer.ts`. Do not keep moving the end date.
-- Every ad's text ends with "Join by Dec 31 and your first month is $1." and every description is "First month $1. Ends Dec 31." (M03C's text also had a lowercase "cancel" fixed).
-- Images: `marketing/meta-ads/batch-01/launch/`. Copy for every ad: `marketing/meta-ads/batch-01/COPY.md`.
+- Nov 29 2026 creative refresh (after a Meta Ad Library check of Perplexity, Bluehost AI All-Access and Domain.com, which all sell every model for about $20/mo): every image now carries the $1 offer in its design and none shows $28. M03 and M03B use a ChatGPT-regenerated sticky-note photo whose note reads chatgpt/claude/gemini $20 crossed out and "modus $1" circled (`batch-01/launch-1usd/`). Every ad's text starts with "$1 for your first month, until Dec 31." and every description is "First month $1. Ends Dec 31." The full terms ($28 a month after) are on /start and at checkout.
+- Account spending limit: $400 total, resets only when changed (set Nov 29 2026).
+- Images: `marketing/meta-ads/batch-01/launch-1usd/` (live set since Nov 29; the older `launch/` set is the $28 version). Copy for every ad: `marketing/meta-ads/batch-01/COPY.md`.
 
 ## Where the numbers are
 
@@ -48,7 +49,7 @@ Fields in each tracker row: `date`, `ad` (code), `ad_name`, `spend`, `impression
 
 - The login page subhead ("Sign in to pick up where you left off.") is written for returning users, and ad traffic sees it on the way to checkout. (New ad accounts no longer go through onboarding before checkout; that changed Nov 26.)
 - Post-launch task: the checkout's "Add promo code" box applies codes from the browser, and Stripe refuses ONEDOLLAR that way, so typing ONEDOLLAR by hand fails. The automatic path is not affected (the server attaches the code). Fix: when ONEDOLLAR is typed on MODUS monthly, save it and restart the session so the server attaches it (`components/checkout/PaymentForm.tsx`, `CheckoutPage.tsx`). The /start FAQ no longer tells people to type the code.
-- "Adjust brightness and contrast" and "Relevant comments" show as on under Essential enhancements (seen on M03C, check the others). They were left as Meta set them.
+- "Adjust brightness and contrast" and "Relevant comments" show as on under Essential enhancements (seen on M03C, now M04; check the others). They were left as Meta set them.
 - Events Manager has one open diagnostic: "Confirm domain that belong to you" for moduspilot.com (add it to the pixel's allowed domains). Optional, needs Jeremiah's OK.
 - Each ad shows a promotion line "Ends Thu, Dec 31" (Ad creative → Highlight your promotions). It matches the offer; remove it after Dec 31.
 - Meta shows "Verification needed" on the business until Jeremiah confirms the code Meta emails to his Facebook login.
