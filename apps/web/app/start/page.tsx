@@ -48,6 +48,7 @@ const HEADLINES: Record<string, Headline> = {
   M01: { lead: 'Every model for', accent: '$28 a month.' },
   M02: { lead: 'Ask once.', accent: 'Compare three.' },
   M05: { lead: 'Every model.', accent: 'One app.' },
+  M04: { lead: 'Wake up', accent: 'to a plan.' },
 };
 const DEFAULT_HEADLINE: Headline = { lead: 'Every model.', accent: 'One app.' };
 
