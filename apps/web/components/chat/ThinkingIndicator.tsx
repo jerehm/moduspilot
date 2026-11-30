@@ -3,18 +3,40 @@
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { modelName } from '@/lib/models';
+import { modelName, modelProvider } from '@/lib/models';
+import { ProviderLogo } from '@/components/marketing/BrandLogos';
 
 /**
  * What shows between "sent" and the first visible character of the answer.
  *
- * Replaces the three bouncing dots. A shimmering "Thinking" label (the
- * ChatGPT / Claude pattern) plus one quiet status line built only from signals
- * the client already has: which model is answering, whether a tool is running,
- * and how long it has been. No reasoning text is shown: on ai@4.3.19 the server
- * does not stream it, and turning it on touches the thinking-block path that
- * caused the blank-bubble outage (lib/chat/stream-repair.ts). That is Phase 2.
+ * A shimmering word that changes while it waits (the Claude pattern), the
+ * answering model's logo, and a seconds counter once the wait is noticeable.
+ * Built only from signals the client already has. No reasoning text: on
+ * ai@4.3.19 the server does not stream it, and turning it on touches the
+ * thinking-block path behind the blank-bubble outage (lib/chat/stream-repair.ts).
  */
+
+// Calm verbs, no jokes, and none of them claim a step that may not be
+// happening ("Writing" would be a lie before the first character lands).
+const WORDS = ['Thinking', 'Reasoning', 'Considering', 'Connecting ideas', 'Pulling it together'];
+const WORD_MS = 2600;
+
+/** Answering model's logo, or the Modus mark when the model is not known yet. */
+export function AnswerMark({ modelId, className = '' }: { modelId?: string; className?: string }) {
+  const provider = modelId ? modelProvider(modelId) : '';
+  const logo = provider ? <ProviderLogo provider={provider} className="w-4 h-4" /> : null;
+  return (
+    <div className={`w-7 h-7 flex items-center justify-center shrink-0 text-text ${className}`} aria-hidden>
+      {logo ?? (
+        <>
+          <Image src="/logo.png" alt="" width={18} height={18} className="dark:hidden" />
+          <Image src="/logo-dark.png" alt="" width={18} height={18} className="hidden dark:block" />
+        </>
+      )}
+    </div>
+  );
+}
+
 export default function ThinkingIndicator({
   modelId,
   toolRunning = false,
@@ -29,15 +51,16 @@ export default function ThinkingIndicator({
 }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 1000);
+    const t = setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(t);
   }, []);
 
-  const secs = Math.max(0, Math.floor((now - startedAt) / 1000));
-  const label = toolRunning ? 'Working' : 'Thinking';
+  const elapsed = Math.max(0, now - startedAt);
+  const secs = Math.floor(elapsed / 1000);
+  // Walk the list once, then rest on the last word instead of looping back to
+  // "Thinking", which would read as starting over.
+  const word = toolRunning ? 'Working' : WORDS[Math.min(WORDS.length - 1, Math.floor(elapsed / WORD_MS))];
   const name = modelId ? modelName(modelId) : undefined;
-  // The status line earns its place only once the wait is noticeable.
-  const status = secs >= 3 ? `${secs}s` : undefined;
 
   return (
     <motion.div
@@ -48,35 +71,33 @@ export default function ThinkingIndicator({
       className="flex items-center gap-2.5"
       role="status"
       aria-live="polite"
-      aria-label={`${label}${name ? ` with ${name}` : ''}`}
+      aria-label={`Thinking${name ? ` with ${name}` : ''}`}
     >
-      <div className="thinking-avatar w-7 h-7 rounded-full surface-tint border border-tint flex items-center justify-center shrink-0">
-        <Image src="/logo.png" alt="" width={14} height={14} className="opacity-75 dark:hidden" />
-        <Image src="/logo-dark.png" alt="" width={14} height={14} className="opacity-75 hidden dark:block" />
-      </div>
+      <AnswerMark modelId={modelId} className="thinking-avatar" />
       <div className="flex items-baseline gap-2 text-sm min-w-0">
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.span
-            key={label}
-            initial={{ opacity: 0, y: 3 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -3 }}
-            transition={{ duration: 0.2 }}
-            className="thinking-shimmer font-medium"
-          >
-            {label}
-          </motion.span>
-        </AnimatePresence>
-        {name && <span className="text-muted text-xs truncate">{name}</span>}
+        <span className="relative inline-flex overflow-hidden h-5 items-center">
+          <AnimatePresence mode="popLayout" initial={false}>
+            <motion.span
+              key={word}
+              initial={{ opacity: 0, y: 10, filter: 'blur(2px)' }}
+              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+              exit={{ opacity: 0, y: -10, filter: 'blur(2px)' }}
+              transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+              className="thinking-shimmer font-medium whitespace-nowrap"
+            >
+              {word}
+            </motion.span>
+          </AnimatePresence>
+        </span>
         <AnimatePresence>
-          {status && (
+          {secs >= 3 && (
             <motion.span
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               className="text-muted/70 text-xs tabular-nums"
             >
-              {status}
+              {secs}s
             </motion.span>
           )}
         </AnimatePresence>

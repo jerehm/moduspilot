@@ -106,6 +106,22 @@ export default function DisplaySettings({ settings, saving, onSave }: Props) {
     onSave({ reduceMotion: reduce });
   };
 
+  // Applied to <html> right away so the change shows before Firestore echoes
+  // it back; the dashboard layout listener keeps every device in step.
+  const bubble = settings.bubbleColor ?? 'violet';
+  const setBubble = (color: 'violet' | 'black') => {
+    try {
+      if (color === 'black') {
+        document.documentElement.setAttribute('data-bubble', 'black');
+        localStorage.setItem('modus-bubble', 'black');
+      } else {
+        document.documentElement.removeAttribute('data-bubble');
+        localStorage.removeItem('modus-bubble');
+      }
+    } catch { /* storage may be blocked; the setting still saves below */ }
+    onSave({ bubbleColor: color });
+  };
+
   return (
     <div className="space-y-10">
       <div>
@@ -127,6 +143,33 @@ export default function DisplaySettings({ settings, saving, onSave }: Props) {
             disabled={saving}
             onChange={setAnimations}
           />
+          <div className="flex items-center justify-between p-4 gap-6">
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-text">Message bubble</p>
+              <p className="text-xs text-muted mt-0.5">The color of your messages in chat</p>
+            </div>
+            <div className="flex items-center gap-2" role="radiogroup" aria-label="Message bubble color">
+              {([
+                { key: 'violet', label: 'Violet', swatch: 'bg-[#6d28d9]' },
+                { key: 'black', label: 'Black', swatch: 'bg-[#141416] dark:bg-[#3a3a40]' },
+              ] as const).map(o => (
+                <button
+                  key={o.key}
+                  type="button"
+                  role="radio"
+                  aria-checked={bubble === o.key}
+                  disabled={saving}
+                  onClick={() => setBubble(o.key)}
+                  className={`flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition-colors disabled:opacity-50 ${
+                    bubble === o.key ? 'border-text/40 text-text' : 'border-border text-muted hover:text-text'
+                  }`}
+                >
+                  <span className={`w-3.5 h-3.5 rounded-full ${o.swatch}`} aria-hidden />
+                  {o.label}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
       </section>
 

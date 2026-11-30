@@ -27,6 +27,8 @@ export interface UserSettings {
   presets: Preset[];
   // When true, decorative animations/transitions are neutralised app-wide.
   reduceMotion: boolean;
+  // Color of the user's own chat bubble. Violet is the brand default.
+  bubbleColor?: 'violet' | 'black';
   helpImprove: boolean;
   dataRetention: boolean;
   generateMemoryFromChat: boolean;

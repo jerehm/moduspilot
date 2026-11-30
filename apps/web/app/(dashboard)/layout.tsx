@@ -118,6 +118,12 @@ function useSidebarPrefs(uid: string | undefined) {
         document.documentElement.toggleAttribute('data-reduce-motion', rm);
         if (rm) localStorage.setItem('modus-reduce-motion', '1');
         else localStorage.removeItem('modus-reduce-motion');
+        // Chat bubble color, synced the same way.
+        const black = s?.bubbleColor === 'black';
+        if (black) document.documentElement.setAttribute('data-bubble', 'black');
+        else document.documentElement.removeAttribute('data-bubble');
+        if (black) localStorage.setItem('modus-bubble', 'black');
+        else localStorage.removeItem('modus-bubble');
       } catch { /* storage blocked — attribute still applied */ }
     });
     return unsub;

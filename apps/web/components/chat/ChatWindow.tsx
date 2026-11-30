@@ -25,6 +25,8 @@ import { toolCallsFor } from './ToolActivity';
 // Thinking state block in ChatWindow (the window remounts on a new chat's id).
 const thinkingClock: { startedAt: number | null } = { startedAt: null };
 const thoughtMsStore = new Map<string, number>();
+// Model each live answer came from (x-modus-model), for the logo beside it.
+const liveModelByMsgId = new Map<string, string>();
 
 interface ConnectedServices {
   google: boolean; notion: boolean; slack: boolean; github: boolean; contacts: boolean;
@@ -670,6 +672,16 @@ export default function ChatWindow({
     && !servedByMsgId[m.id]?.downgraded
     && !(routedByMsgId[m.id] ?? readRoutedAnnotation(m));
 
+  // Which model answered, for the logo beside the reply. The served annotation
+  // is the truth; the routed/manual picks are what was asked for. A turn on
+  // the free default records none of these and keeps the Modus mark.
+  const answeredModel = (m: Message): string | undefined =>
+    servedByMsgId[m.id]?.served
+    ?? routedByMsgId[m.id]
+    ?? readRoutedAnnotation(m)
+    ?? manualByMsgId[m.id]
+    ?? liveModelByMsgId.get(m.id);
+
   // ── Thinking state ────────────────────────────────────────────────────────
   // How long each answer waited for its first visible character. Client state
   // only, never saved: "Thought for 6s" is a live-session nicety, and the time
@@ -730,6 +742,7 @@ export default function ChatWindow({
     if (!r?.modelId) return;
     const last = messages[messages.length - 1];
     if (last?.role !== 'assistant') return;
+    liveModelByMsgId.set(last.id, r.modelId);
     if (r.auto) {
       setRoutedByMsgId(prev => (prev[last.id] === r.modelId ? prev : { ...prev, [last.id]: r.modelId }));
     } else if (r.manual) {
@@ -1103,6 +1116,7 @@ export default function ChatWindow({
             showAvatar={messages[idx - 1]?.role !== m.role}
             isStreaming={isLoading && idx === messages.length - 1 && m.role === 'assistant'}
             thoughtMs={thoughtMsStore.get(m.id)}
+            answeredModel={answeredModel(m)}
             routedModel={chipModel(m)}
             replacedModel={servedByMsgId[m.id]?.downgraded ? servedByMsgId[m.id]?.requested : undefined}
             manualPick={isManualChip(m)}
@@ -1133,7 +1147,7 @@ export default function ChatWindow({
                 model closes the card and writes the prompt as a real user turn,
                 so the two never render at once. */}
             <div className="flex justify-end">
-              <div className="bg-brand text-white rounded-2xl rounded-br-sm px-4 py-2.5 max-w-[72%]">
+              <div className="user-bubble rounded-2xl rounded-br-sm px-4 py-2.5 max-w-[72%]">
                 <p className="text-sm leading-relaxed">{compare.prompt}</p>
               </div>
             </div>

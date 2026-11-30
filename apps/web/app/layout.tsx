@@ -86,6 +86,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 document.documentElement.classList.add('dark');
               if (localStorage.getItem('modus-reduce-motion') === '1')
                 document.documentElement.setAttribute('data-reduce-motion', 'true');
+              if (localStorage.getItem('modus-bubble') === 'black')
+                document.documentElement.setAttribute('data-bubble', 'black');
             } catch (e) { /* storage blocked, default light */ }
           })();
         ` }} />

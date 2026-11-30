@@ -1,5 +1,4 @@
 import type { Message } from 'ai';
-import Image from 'next/image';
 import { motion } from 'framer-motion';
 import ApprovalCard from './ApprovalCard';
 import DraftOptionsCard from './DraftOptionsCard';
@@ -8,7 +7,7 @@ import ImageCard from './ImageCard';
 import DocumentCard from './DocumentCard';
 import ChartCard from './ChartCard';
 import ToolActivity, { toolCallsFor } from './ToolActivity';
-import { ThoughtFor } from './ThinkingIndicator';
+import { ThoughtFor, AnswerMark } from './ThinkingIndicator';
 import MarkdownMessage from './MarkdownMessage';
 import PartBoundary from './PartBoundary';
 import AiCheckButton from './AiCheckButton';
@@ -54,15 +53,6 @@ export function extractTextContent(content: Message['content']): string {
       .join('\n');
   }
   return '';
-}
-
-function ModusAvatar() {
-  return (
-    <div className="w-7 h-7 rounded-full surface-tint border border-tint flex items-center justify-center shrink-0 mt-0.5">
-      <Image src="/logo.png" alt="MODUS" width={14} height={14} className="opacity-75 dark:hidden" />
-      <Image src="/logo-dark.png" alt="MODUS" width={14} height={14} className="opacity-75 hidden dark:block" />
-    </div>
-  );
 }
 
 // "MODUS routed this to <model>" chip shown above an Auto-routed assistant answer.
@@ -127,6 +117,7 @@ function MessageBubbleInner({
   message,
   isStreaming = false,
   thoughtMs,
+  answeredModel,
   showAvatar = true,
   routedModel,
   replacedModel,
@@ -142,6 +133,8 @@ function MessageBubbleInner({
   isStreaming?: boolean;
   /** How long this answer waited for its first character (live session only). */
   thoughtMs?: number;
+  /** The model that answered, for the logo beside the reply. Unknown = Modus mark. */
+  answeredModel?: string;
   showAvatar?: boolean;
   routedModel?: string;
   /** The model the user picked, when it couldn't answer and routedModel replaced it. */
@@ -191,7 +184,7 @@ function MessageBubbleInner({
             </div>
           )}
           {text && (
-            <div className="bg-brand text-white rounded-2xl rounded-br-sm px-4 py-2.5">
+            <div className="user-bubble rounded-2xl rounded-br-sm px-4 py-2.5">
               <p className="text-sm leading-relaxed">{text}</p>
             </div>
           )}
@@ -228,7 +221,7 @@ function MessageBubbleInner({
       transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
       className="flex justify-start gap-2.5"
     >
-      {showAvatar ? <ModusAvatar /> : <div className="w-7 shrink-0" aria-hidden />}
+      {showAvatar ? <AnswerMark modelId={answeredModel} className="mt-0.5" /> : <div className="w-7 shrink-0" aria-hidden />}
       <div className="max-w-[85%] min-w-0 space-y-3">
         {thoughtMs !== undefined && <ThoughtFor ms={thoughtMs} />}
         {webSearchCount > 0 && <WebSearchChip count={webSearchCount} />}

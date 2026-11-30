@@ -648,6 +648,12 @@ body::after {
 .typing-dot:nth-child(2) { animation-delay: 0.18s; }
 .typing-dot:nth-child(3) { animation-delay: 0.36s; }
 
+/* The user's own chat bubble. Violet by default; Settings > Display can make
+   it black (graphite in dark mode, where pure black would vanish). */
+.user-bubble { background: #6d28d9; color: #fff; } /* = tailwind brand */
+[data-bubble="black"] .user-bubble { background: #141416; color: #fff; }
+.dark[data-bubble="black"] .user-bubble { background: #3a3a40; color: #fff; }
+
 /* Chat "Thinking" label: a soft highlight sweeping across muted text, the
    ChatGPT / Claude pattern. Text color tokens, so it reads in light and dark. */
 .thinking-shimmer {
