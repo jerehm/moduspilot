@@ -12,7 +12,7 @@ const MODELS = [
 ];
 
 const INTEGRATIONS = [
-  'Gmail', 'Outlook', 'Google Calendar', 'Google Drive', 'Notion',
+  'Gmail', 'Google Calendar', 'Google Drive', 'Notion',
   'Slack', 'GitHub', 'Linear', 'Apple Notes', 'iMessage', 'Plaid', 'MCP servers',
 ];
 

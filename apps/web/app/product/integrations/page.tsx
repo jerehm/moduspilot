@@ -12,7 +12,6 @@ const SECTIONS: Section[] = [
     blurb: 'Triage what matters, draft and send replies, and reschedule your day. Every action waits on an approval card first.',
     items: [
       { name: 'Gmail', detail: 'Read, triage, draft and send.' },
-      { name: 'Outlook', detail: 'Read, triage, draft and send.' },
       { name: 'Google Calendar', detail: 'Read and write, reschedule and create events.' },
     ],
   },
