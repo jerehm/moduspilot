@@ -7,7 +7,7 @@ Copy rules applied: no em dashes, no en dashes, no Oxford comma, no emoji.
 
 **Link:** `https://moduspilot.com/start` with URL parameters `utm_source=meta&utm_medium=paid&utm_campaign=us_subscribe_test&utm_content=<ID>` (changed Nov 24 2026 from the old `/login?plan=modus&cadence=monthly` link). `utm_source=meta` is required: it sends new accounts straight to the $1 checkout. See `marketing/meta-ads/TRACKING.md`.
 
-**$1 offer (live since Nov 24 2026, ends Dec 31 2026 at 11:59 pm Pacific):** in Ads Manager every live ad's primary text ends with "Join by Dec 31 and your first month is $1." and every live ad's description is "First month $1. Ends Dec 31." The texts below include both. Live ads: M01, M02, M03, M03B, M03C, M05 (M03B and M03C are variants of M03 made in Ads Manager and are not written out here). M04 is not running.
+**$1 offer (Nov 29 2026 version, ends Dec 31 2026 at 11:59 pm Pacific):** in Ads Manager every ad's primary text starts with "$1 for your first month, until Dec 31." and every description is "First month $1. Ends Dec 31." No ad mentions $28; the full terms are on /start and at checkout. Ads: M01, M02, M03, M03B, M04, M05 (M03C was converted to M04). Images: `launch-1usd/`. The texts below are the original drafts; Ads Manager has the current ones (see TRACKING.md).
 **CTA button:** Subscribe (Sign Up if Subscribe isn't offered)
 
 ---
@@ -55,7 +55,7 @@ Files: `MODUS-04-wake-up-to-a-plan_*.png`
 Best for: Founders, Office workers
 
 **Primary text**
-1. MODUS reads your inbox and calendar and has a briefing ready every morning. It never sends or changes anything without your approval.
+1. MODUS reads your Gmail and Google Calendar and has your briefing ready every morning. (Nov 29 2026: the approval sentence and "inbox" were removed. The briefing reads Gmail and Google Calendar only, and connected plugins can act in chat without an approval card, so neither claim was exactly true.)
 2. Ask what is on your plate this week. MODUS checks your Gmail or Outlook and your calendar, then answers with the model that fits.
 
 **Headline:** Wake up to a plan
