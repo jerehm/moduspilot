@@ -1,5 +1,6 @@
 import { requireAuth } from '@/lib/api-auth';
 import { AI_CHECK_TIMEOUT_MS, parseCheckResult, validateCheckText } from '@/lib/ai-check';
+import { enforceAuxHourlyLimit } from '@/lib/chat/aux-limit';
 
 export async function POST(req: Request) {
   const auth = await requireAuth(req);
@@ -13,6 +14,12 @@ export async function POST(req: Request) {
 
   const key = process.env.ZEROGPT_API_KEY;
   if (!key) return Response.json({ error: 'not_configured', message: 'AI detection is currently unavailable.' }, { status: 503 });
+
+  // ZeroGPT bills us per check and this route had no cap of any kind, so any
+  // signed-in account (free included) could loop it. Counted only once the input
+  // is valid, so a rejected paste never spends the allowance.
+  const limited = await enforceAuxHourlyLimit(auth.uid, 'aiCheck', 30);
+  if (limited) return limited;
 
   const started = Date.now();
   const controller = new AbortController();

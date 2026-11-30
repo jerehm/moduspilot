@@ -24,7 +24,7 @@ export async function POST(req: Request): Promise<Response> {
   }
 
   try {
-    const id = email.replace(/[^a-z0-9._%+-@]/g, '_');
+    const id = email.replace(/[^a-z0-9._%+@-]/g, '_');
     await adminDb.collection('newsletterSignups').doc(id).set(
       { email, createdAt: FieldValue.serverTimestamp(), source: 'footer' },
       { merge: true },

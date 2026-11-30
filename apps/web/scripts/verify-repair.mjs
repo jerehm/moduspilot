@@ -84,17 +84,17 @@ await test('checker validates input and rejects non-finite or out-of-range score
 const request = body => new Request('http://local/api', { method: 'POST', headers: { Authorization: 'Bearer fake', 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 await test('checker route handles success, input failures and provider failures without network', async () => {
   let providerCalls = 0;
-  const route = loader({ '@/lib/api-auth': { requireAuth: async () => ({ uid: 'test' }) } }, { fetch: async () => { providerCalls++; return Response.json({ data: { fakePercentage: 25 } }); } })('app/api/ai-check/route.ts');
+  const route = loader({ '@/lib/api-auth': { requireAuth: async () => ({ uid: 'test' }) }, '@/lib/chat/aux-limit': { enforceAuxHourlyLimit: async () => null } }, { fetch: async () => { providerCalls++; return Response.json({ data: { fakePercentage: 25 } }); } })('app/api/ai-check/route.ts');
   assert.equal((await route.POST(request({ text: 5 }))).status, 400);
   assert.equal((await route.POST(request({ text: 'short' }))).status, 422);
   assert.equal(providerCalls, 0);
   assert.deepEqual(await (await route.POST(request({ text: 'a'.repeat(40) }))).json(), { ai: .25, human: .75 });
-  const bad = loader({ '@/lib/api-auth': { requireAuth: async () => ({ uid: 'test' }) } }, { fetch: async () => Response.json({ data: {} }) })('app/api/ai-check/route.ts');
+  const bad = loader({ '@/lib/api-auth': { requireAuth: async () => ({ uid: 'test' }) }, '@/lib/chat/aux-limit': { enforceAuxHourlyLimit: async () => null } }, { fetch: async () => Response.json({ data: {} }) })('app/api/ai-check/route.ts');
   assert.equal((await bad.POST(request({ text: 'a'.repeat(40) }))).status, 502);
 });
 await test('checker upstream wait aborts at ten seconds and returns a retryable timeout', async () => {
   let fireTimer;
-  const route = loader({ '@/lib/api-auth': { requireAuth: async () => ({ uid: 'test' }) } }, {
+  const route = loader({ '@/lib/api-auth': { requireAuth: async () => ({ uid: 'test' }) }, '@/lib/chat/aux-limit': { enforceAuxHourlyLimit: async () => null } }, {
     setTimeout: (fn, ms) => { assert.equal(ms, 10000); fireTimer = fn; return 1; }, clearTimeout() {},
     fetch: async (_url, { signal }) => { fireTimer(); assert.equal(signal.aborted, true); throw new Error('aborted'); },
   })('app/api/ai-check/route.ts');
@@ -118,6 +118,7 @@ function billingFixture() {
   const billing = {
     ensureUserDoc: async () => {}, resolveStripeCustomer: async () => 'cus_test',
     findLivePlanSubscription: async () => livePlan, customerIdsForUser: async () => ['cus_test'],
+    acquireCheckoutLock: async () => true,
     stripeId: v => typeof v === 'string' ? v : v?.id,
     isAddonSubscription: sub => typeof sub?.metadata?.addon === 'string',
     isFoundingSubscription: (data, sub) => data?.founding === true || sub?.metadata?.founding === 'true',
@@ -165,9 +166,11 @@ await test('plan changes use the live plan, preserve annual cadence and protect 
   assert.equal(f.changes[0].id, 'sub_plan');
   assert.equal(f.changes[0].args.items[0].price, 'price_pilot_annual');
   assert.equal(f.changes[0].args.trial_end, undefined);
+  // An upgrade is two Stripe calls (price with pending_if_incomplete, then metadata).
+  const callsBeforeFounder = f.changes.length;
   f.account = { founding: true };
   assert.equal((await route.POST(request({ plan: 'pilot' }))).status, 409);
-  assert.equal(f.changes.length, 1);
+  assert.equal(f.changes.length, callsBeforeFounder);
 });
 await test('add-on webhook sums live packs, survives cancellation and grants nothing without a plan', async () => {
   const f = billingFixture(); f.livePlan = planSub;

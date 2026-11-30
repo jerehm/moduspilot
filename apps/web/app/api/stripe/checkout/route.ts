@@ -201,13 +201,19 @@ export async function POST(req: Request) {
       // ended), Stripe refuses the create and we fall back to the normal session.
       const promo = await stripe.promotionCodes.list({ code: DOLLAR_OFFER.code, active: true, limit: 1 }).catch(() => null);
       const promoId = promo?.data[0]?.id;
+      if (!promoId) console.warn('[checkout] $1 offer code not found or inactive in Stripe', DOLLAR_OFFER.code);
       if (promoId) {
         const { allow_promotion_codes: _allow, ...withoutPromoField } = baseParams;
         void _allow;
         session = await stripe.checkout.sessions.create(
           { ...withoutPromoField, discounts: [{ promotion_code: promoId }] },
           { ...reqOpts, idempotencyKey: `${idemBase}:offer` },
-        ).catch(() => null);
+        ).catch((e: unknown) => {
+          // Expected when the customer has paid before; anything else (a Stripe
+          // blip) silently costs an ad visitor their $1 month, so say which.
+          console.warn('[checkout] $1 offer not applied, full-price session instead', uid, (e as { code?: string; message?: string })?.code ?? (e as Error)?.message);
+          return null;
+        });
       }
     }
     if (!session) session = await stripe.checkout.sessions.create(baseParams, { ...reqOpts, idempotencyKey: idemBase });

@@ -24,7 +24,8 @@ service cloud.firestore {
                 'compareHour', 'compareCount', 'titleHour', 'titleCount',
                 'goalSuggestHour', 'goalSuggestCount', 'goalPlanHour', 'goalPlanCount',
                 'verdictHour', 'verdictCount', 'clarifyHour', 'clarifyCount',
-                'mcpTestHour', 'mcpTestCount', 'importDate', 'importCount',
+                'mcpTestHour', 'mcpTestCount', 'aiCheckHour', 'aiCheckCount',
+                'importDate', 'importCount',
                 'imageGenDate', 'imageGenCount', 'imageGenAt',
                 'ttsCharsDate', 'ttsCharsToday', 'ttsCharsLifetime',
                 'sttSecondsDate', 'sttSecondsToday', 'sttSecondsLifetime'];
