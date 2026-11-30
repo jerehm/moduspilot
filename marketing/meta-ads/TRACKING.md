@@ -47,8 +47,7 @@ Fields in each tracker row: `date`, `ad` (code), `ad_name`, `spend`, `impression
 
 ## Known gaps
 
-- The login page subhead ("Sign in to pick up where you left off.") is written for returning users, and ad traffic sees it on the way to checkout. (New ad accounts no longer go through onboarding before checkout; that changed Nov 26.)
-- Post-launch task: the checkout's "Add promo code" box applies codes from the browser, and Stripe refuses ONEDOLLAR that way, so typing ONEDOLLAR by hand fails. The automatic path is not affected (the server attaches the code). Fix: when ONEDOLLAR is typed on MODUS monthly, save it and restart the session so the server attaches it (`components/checkout/PaymentForm.tsx`, `CheckoutPage.tsx`). The /start FAQ no longer tells people to type the code.
+- Fixed Nov 29 (commit 292770d): for `utm_source=meta` visitors /login now says "Your first month is $1." and "Create your account to claim it. Ends Dec 31.", and checkout shows $1 as the big number. Typing ONEDOLLAR by hand also works now (the session restarts so the server attaches it). Apple Pay and Google Pay were enabled the same night by registering moduspilot.com and app.moduspilot.com as Stripe payment method domains; checked on an iPhone.
 - "Adjust brightness and contrast" and "Relevant comments" show as on under Essential enhancements (seen on M03C, now M04; check the others). They were left as Meta set them.
 - Events Manager has one open diagnostic: "Confirm domain that belong to you" for moduspilot.com (add it to the pixel's allowed domains). Optional, needs Jeremiah's OK.
 - Each ad shows a promotion line "Ends Thu, Dec 31" (Ad creative → Highlight your promotions). It matches the offer; remove it after Dec 31.
