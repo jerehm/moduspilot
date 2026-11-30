@@ -14,10 +14,17 @@ import { chatErrorView } from '@/lib/chat/client-errors';
 import { upsertFinalMessage } from '@/hooks/useChatSafety';
 import { useAuth } from '@/components/providers/AuthProvider';
 import { modelName, unlockedModels, canonicalModelId, FREE_DEFAULT } from '@/lib/models';
-import { isAwaitingAssistantText } from '@/lib/chat/pending';
+import { isAwaitingAssistantText, uiMessageText } from '@/lib/chat/pending';
 import { readWebSearchAnnotation, readAttachmentsAnnotation } from '@/lib/chat/annotations';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { Preset } from '@/hooks/useUserSettings';
+import ThinkingIndicator from './ThinkingIndicator';
+import { toolCallsFor } from './ToolActivity';
+
+// Thinking timer + "Thought for Xs" durations. Module scope on purpose: see the
+// Thinking state block in ChatWindow (the window remounts on a new chat's id).
+const thinkingClock: { startedAt: number | null } = { startedAt: null };
+const thoughtMsStore = new Map<string, number>();
 
 interface ConnectedServices {
   google: boolean; notion: boolean; slack: boolean; github: boolean; contacts: boolean;
@@ -663,6 +670,58 @@ export default function ChatWindow({
     && !servedByMsgId[m.id]?.downgraded
     && !(routedByMsgId[m.id] ?? readRoutedAnnotation(m));
 
+  // ── Thinking state ────────────────────────────────────────────────────────
+  // How long each answer waited for its first visible character. Client state
+  // only, never saved: "Thought for 6s" is a live-session nicety, and the time
+  // is not known for messages loaded from Firestore anyway.
+  //
+  // 🪤 Kept at MODULE scope, not in useState: the first send in a new chat
+  // assigns the conversation id, and chat/page.tsx keys ChatWindow on that id,
+  // so the window REMOUNTS mid-answer. Component state would reset the timer
+  // and drop the label. Measured: "Thought for" never appeared on a new chat.
+  const awaiting = isAwaitingAssistantText(messages, isLoading);
+  const [waitStartedAt, setWaitStartedAt] = useState<number | null>(() => (awaiting ? thinkingClock.startedAt : null));
+  const [, bumpThought] = useState(0);
+  useEffect(() => {
+    if (awaiting) {
+      if (thinkingClock.startedAt === null) thinkingClock.startedAt = Date.now();
+      if (waitStartedAt !== thinkingClock.startedAt) setWaitStartedAt(thinkingClock.startedAt);
+      return;
+    }
+    const startedAt = thinkingClock.startedAt;
+    if (startedAt === null) return;
+    // A remount can briefly report "not awaiting" before useChat has the
+    // in-flight turn; only close the clock once an answer or a stop is real.
+    const last = messages[messages.length - 1];
+    if (isLoading && last?.role !== 'assistant') return;
+    thinkingClock.startedAt = null;
+    const ms = Date.now() - startedAt;
+    // Under 2s reads as instant; labelling it would be noise on every reply.
+    // A stopped or failed turn has no text, so it gets no label either.
+    // The answer must belong to THIS wait: leaving a chat mid-answer and
+    // opening an old one must not stamp the old reply.
+    const prevUser = messages[messages.length - 2];
+    const askedAt = prevUser?.createdAt ? new Date(prevUser.createdAt).getTime() : NaN;
+    const sameTurn = Number.isFinite(askedAt) && askedAt >= startedAt - 5000;
+    if (sameTurn && last?.role === 'assistant' && uiMessageText(last).trim().length > 0 && ms >= 2000) {
+      thoughtMsStore.set(last.id, ms);
+      bumpThought(n => n + 1);
+    }
+    setWaitStartedAt(null);
+  }, [awaiting, messages, waitStartedAt, isLoading]);
+
+  const lastMsg = messages[messages.length - 1];
+  const toolRunning = awaiting && lastMsg?.role === 'assistant'
+    && toolCallsFor(lastMsg).some(c => c.state === 'running');
+  // A manual pick is known at send time. Auto only knows once the response
+  // headers land, which is also when the assistant message first appears, so
+  // routedRef is trusted only then (before it, it still holds the last turn).
+  const thinkingModelId = (() => {
+    const choice = modelChoice;
+    if (choice && choice !== 'auto' && choice !== 'default') return choice;
+    return lastMsg?.role === 'assistant' ? routedRef.current?.modelId : undefined;
+  })();
+
   // Tag the current assistant message as soon as it appears so its chip shows
   // while the answer streams: the Auto-routed model, OR a manual switch (so the
   // user sees the thread is now on the model they picked).
@@ -1043,6 +1102,7 @@ export default function ChatWindow({
             message={m}
             showAvatar={messages[idx - 1]?.role !== m.role}
             isStreaming={isLoading && idx === messages.length - 1 && m.role === 'assistant'}
+            thoughtMs={thoughtMsStore.get(m.id)}
             routedModel={chipModel(m)}
             replacedModel={servedByMsgId[m.id]?.downgraded ? servedByMsgId[m.id]?.requested : undefined}
             manualPick={isManualChip(m)}
@@ -1110,23 +1170,12 @@ export default function ChatWindow({
             />
           </div>
         )}
-        {isAwaitingAssistantText(messages, isLoading) && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.2 }}
-            className="flex items-center gap-2.5"
-          >
-            <div className="w-7 h-7 rounded-full surface-tint border border-tint flex items-center justify-center shrink-0">
-              <Image src="/logo.png" alt="MODUS" width={14} height={14} className="opacity-75 dark:hidden" />
-              <Image src="/logo-dark.png" alt="MODUS" width={14} height={14} className="opacity-75 hidden dark:block" />
-            </div>
-            <div className="flex gap-1 items-end">
-              <span className="typing-dot w-1.5 h-1.5 bg-brand/60 rounded-full" />
-              <span className="typing-dot w-1.5 h-1.5 bg-brand/60 rounded-full" />
-              <span className="typing-dot w-1.5 h-1.5 bg-brand/60 rounded-full" />
-            </div>
-          </motion.div>
+        {awaiting && waitStartedAt !== null && (
+          <ThinkingIndicator
+            startedAt={waitStartedAt}
+            modelId={thinkingModelId}
+            toolRunning={toolRunning}
+          />
         )}
           </div>
         )}

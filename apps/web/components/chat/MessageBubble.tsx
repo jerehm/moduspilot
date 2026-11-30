@@ -8,6 +8,7 @@ import ImageCard from './ImageCard';
 import DocumentCard from './DocumentCard';
 import ChartCard from './ChartCard';
 import ToolActivity, { toolCallsFor } from './ToolActivity';
+import { ThoughtFor } from './ThinkingIndicator';
 import MarkdownMessage from './MarkdownMessage';
 import PartBoundary from './PartBoundary';
 import AiCheckButton from './AiCheckButton';
@@ -125,6 +126,7 @@ function WebSearchChip({ count }: { count: number }) {
 function MessageBubbleInner({
   message,
   isStreaming = false,
+  thoughtMs,
   showAvatar = true,
   routedModel,
   replacedModel,
@@ -138,6 +140,8 @@ function MessageBubbleInner({
 }: {
   message: Message;
   isStreaming?: boolean;
+  /** How long this answer waited for its first character (live session only). */
+  thoughtMs?: number;
   showAvatar?: boolean;
   routedModel?: string;
   /** The model the user picked, when it couldn't answer and routedModel replaced it. */
@@ -226,6 +230,7 @@ function MessageBubbleInner({
     >
       {showAvatar ? <ModusAvatar /> : <div className="w-7 shrink-0" aria-hidden />}
       <div className="max-w-[85%] min-w-0 space-y-3">
+        {thoughtMs !== undefined && <ThoughtFor ms={thoughtMs} />}
         {webSearchCount > 0 && <WebSearchChip count={webSearchCount} />}
         {routedModel && <RoutedChip modelId={routedModel} replacedModel={replacedModel} manualPick={manualPick} />}
         <PartBoundary label="tools" resetKey={toolCalls.length}>
