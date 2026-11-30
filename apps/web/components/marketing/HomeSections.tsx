@@ -68,8 +68,8 @@ export default function HomeSections() {
           </div>
           <div>
             <p className="text-muted leading-relaxed max-w-xl mb-8">
-              Modus reads your inbox, calendar, files and apps only to surface what matters, and never sends or
-              changes anything without your approval.
+              Modus reads your inbox, calendar, files and apps only to surface what matters. Sending an email or
+              changing your calendar always waits for your approval.
             </p>
             <div className="flex flex-wrap gap-2">
               {INTEGRATIONS.map(name => (

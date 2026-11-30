@@ -16,7 +16,7 @@ const PLANS = [
       'Unlimited briefings + goals + habit engine',
       'Voice interface',
       'Calendar read + write',
-      'Gmail / Outlook triage',
+      'Gmail triage',
       'Habit tracker + streaks',
       'End-of-day reflection',
       '90-day context memory',

@@ -73,8 +73,8 @@ export default function IntegrationsPage() {
           Your whole life,<br />connected
         </h1>
         <p className="text-muted text-lg max-w-2xl leading-relaxed">
-          Modus reads your inbox, calendar, files and apps only to surface what matters, and it never sends
-          or changes anything without your approval.
+          Modus reads your inbox, calendar, files and apps only to surface what matters. Sending an email
+          or changing your calendar always waits for your approval.
         </p>
         <div className="mt-8 flex flex-wrap items-center gap-3">
           <Link href="/login" className="btn-ink px-6 py-3 text-sm">Start free</Link>

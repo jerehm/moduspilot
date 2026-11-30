@@ -39,8 +39,9 @@ export const metadata: Metadata = {
 };
 
 // Headline per ad: a bold lead plus one accent phrase in violet italic serif,
-// the same split the ads use ("for three.", "One app.").
-type Headline = { lead: string; accent: string };
+// the same split the ads use ("for three.", "One app."). `sub` replaces the line
+// under the headline for that ad only; every other ad keeps the default.
+type Headline = { lead: string; accent: string; sub?: string };
 const HEADLINES: Record<string, Headline> = {
   M03: { lead: 'One login for', accent: 'every model.' },
   M03B: { lead: 'One login for', accent: 'every model.' },
@@ -48,7 +49,13 @@ const HEADLINES: Record<string, Headline> = {
   M01: { lead: 'Stop paying', accent: 'for three.' },
   M02: { lead: 'Ask once.', accent: 'Compare three.' },
   M05: { lead: 'Every model.', accent: 'One app.' },
-  M04: { lead: 'Wake up', accent: 'to a plan.' },
+  M04: {
+    lead: 'Wake up',
+    accent: 'to a plan.',
+    // True as of Nov 29 2026: the daily briefing reads Gmail and Google Calendar
+    // only (app/api/cron/daily-briefing). No Outlook. Check before widening it.
+    sub: 'MODUS reads your Gmail and Google Calendar and has your briefing ready every morning.',
+  },
 };
 const DEFAULT_HEADLINE: Headline = { lead: 'Every model.', accent: 'One app.' };
 
@@ -244,8 +251,8 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
               <HeadlineText h={headline} className="" />
             </h1>
             <p className="text-muted text-lg sm:text-xl leading-relaxed max-w-2xl mx-auto mb-9">
-              GPT, Claude, Gemini, DeepSeek and Llama in one app. Leave it on Auto and MODUS picks the model for
-              each message, or pick one yourself.
+              {headline.sub ??
+                'GPT, Claude, Gemini, DeepSeek and Llama in one app. Leave it on Auto and MODUS picks the model for each message, or pick one yourself.'}
             </p>
             {ctaBlock('hero-cta')}
             <ul className="flex flex-wrap justify-center gap-2 mt-10" aria-label="Models included">

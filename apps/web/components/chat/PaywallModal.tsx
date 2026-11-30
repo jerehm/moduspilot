@@ -12,7 +12,7 @@ const MODUS_FEATURES = [
   'Unlimited goals + habit engine',
   'Voice interface',
   'Calendar integration (read + write)',
-  'Gmail / Outlook triage',
+  'Gmail triage',
   'End-of-day reflection',
   '90-day context memory',
   'Weekly review reports',

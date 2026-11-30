@@ -36,7 +36,7 @@ export const PLANS: PlanCopy[] = [
       'Chat with full context and higher limits',
       'Generate images and editable PDFs',
       'Voice interface',
-      'Gmail / Outlook, Calendar and Drive',
+      'Gmail, Google Calendar and Drive',
       'Daily briefings, goals and a habit engine',
       '90-day context memory',
       'Web, Mac and iPhone (beta)',
