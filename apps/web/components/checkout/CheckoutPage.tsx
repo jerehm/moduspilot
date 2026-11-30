@@ -23,7 +23,7 @@ import { planCopy } from '@/lib/plan-copy';
 import AnimatedPrice from '@/components/marketing/AnimatedPrice';
 import CadenceToggle from '@/components/marketing/CadenceToggle';
 import PaymentForm from './PaymentForm';
-import { DOLLAR_OFFER, hasSavedDollarOffer } from '@/lib/offer';
+import { DOLLAR_OFFER, hasSavedDollarOffer, rememberDollarOffer } from '@/lib/offer';
 
 const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? '');
 
@@ -127,6 +127,8 @@ export default function CheckoutPage() {
   const apiFrom = adPath ? 'onboarding' : from;
   // Set by PaymentForm once Stripe has applied the $1 code to this session.
   const [dollarApplied, setDollarApplied] = useState(false);
+  // The visitor typed the $1 code into the promo box (PaymentForm).
+  const [dollarTyped, setDollarTyped] = useState(false);
 
   const [cadence, setCadence] = useState<Cadence>(() => {
     const c = params.get('cadence');
@@ -151,6 +153,7 @@ export default function CheckoutPage() {
 
   function choosePlan(next: PaidPlan) {
     if (next === plan) return;
+    setDollarTyped(false);
     setPlan(next);
     const q = new URLSearchParams(params.toString());
     q.set('plan', next);
@@ -158,6 +161,7 @@ export default function CheckoutPage() {
   }
 
   function chooseCadence(next: Cadence) {
+    setDollarTyped(false);
     setCadence(next);
     try { localStorage.setItem(CADENCE_STORAGE_KEY, next); } catch { /* private mode */ }
     const q = new URLSearchParams(params.toString());
@@ -215,6 +219,14 @@ export default function CheckoutPage() {
       }
     })();
   }, [user, plan, cadence, apiFrom, router, attempt]);
+
+  // Same as the automatic path from /start: save the code, then start a new
+  // session so the server attaches it.
+  function restartWithDollarCode() {
+    rememberDollarOffer();
+    setDollarTyped(true);
+    setAttempt(a => a + 1);
+  }
 
   const copy = planCopy(plan);
   const price = PLAN_PRICING[plan];
@@ -283,19 +295,31 @@ export default function CheckoutPage() {
           </div>
           )}
 
-          <div className="mt-8 flex items-baseline gap-1">
-            <AnimatedPrice
-              value={annual ? price.annualPerMonth : price.monthlyPrice}
-              direction={annual ? 'up' : 'down'}
-              className="text-5xl text-text [font-family:var(--font-serif)] font-medium"
-            />
-            <span className="text-muted text-lg">/mo</span>
-          </div>
-          <p className="text-sm text-muted mt-1">
-            {dollarApplied && !annual
-              ? `$${DOLLAR_OFFER.firstMonth} today, then $${price.monthlyPrice} a month. Cancel anytime.`
-              : annual ? `Billed annually at $${price.annualTotal}.` : 'Billed monthly.'}
-          </p>
+          {/* With the $1 code on MODUS monthly, the big number is what they pay
+              today, the same as the ad. Annual and non-offer checkout unchanged. */}
+          {dollarApplied && !annual ? (
+            <>
+              <div className="mt-8 flex items-baseline gap-2">
+                <span className="text-5xl text-text [font-family:var(--font-serif)] font-medium">${DOLLAR_OFFER.firstMonth}</span>
+                <span className="text-muted text-lg">first month</span>
+              </div>
+              <p className="text-sm text-muted mt-1">then ${price.monthlyPrice}/mo. Cancel anytime.</p>
+            </>
+          ) : (
+            <>
+              <div className="mt-8 flex items-baseline gap-1">
+                <AnimatedPrice
+                  value={annual ? price.annualPerMonth : price.monthlyPrice}
+                  direction={annual ? 'up' : 'down'}
+                  className="text-5xl text-text [font-family:var(--font-serif)] font-medium"
+                />
+                <span className="text-muted text-lg">/mo</span>
+              </div>
+              <p className="text-sm text-muted mt-1">
+                {annual ? `Billed annually at $${price.annualTotal}.` : 'Billed monthly.'}
+              </p>
+            </>
+          )}
 
           <div className="mt-6 flex">
             <div className="-ml-1"><CadenceToggle cadence={cadence} onChange={chooseCadence} /></div>
@@ -341,6 +365,8 @@ export default function CheckoutPage() {
                 dueToday={dueToday}
                 cadence={cadence}
                 onDollarApplied={setDollarApplied}
+                onDollarCodeTyped={plan === 'modus' && cadence === 'monthly' ? restartWithDollarCode : undefined}
+                dollarTyped={dollarTyped}
               />
             </CheckoutElementsProvider>
           )}

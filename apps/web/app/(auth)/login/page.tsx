@@ -22,7 +22,7 @@ import { motion } from 'framer-motion';
 import { AnimatedThemeToggler } from '@/components/ui/animated-theme-toggler';
 import HomePricingSection from '@/components/marketing/HomePricingSection';
 import type { User, OAuthCredential } from 'firebase/auth';
-import { isLiveDollarCode, isMetaAdPath, rememberDollarOffer } from '@/lib/offer';
+import { DOLLAR_OFFER, dollarOfferActive, isLiveDollarCode, isMetaAdPath, rememberDollarOffer } from '@/lib/offer';
 import { trackMetaWithServer } from '@/lib/meta-pixel';
 
 // Which provider a stored Firebase sign-in method maps to, for the "you already
@@ -170,6 +170,10 @@ export default function LoginPage() {
   // section below sign-in says "Start free, then $28/mo" and shows PILOT, which
   // contradicts the ad, so it is hidden for them. Everyone else still sees it.
   const [metaAdVisitor, setMetaAdVisitor] = useState(false);
+  // While the $1 offer runs, ad visitors are mostly new: the heading states the
+  // offer instead of "pick up where you left off". After it ends they see the
+  // normal page.
+  const metaOffer = metaAdVisitor && dollarOfferActive();
 
   useEffect(() => {
     setIsDesktop(typeof navigator !== 'undefined' && navigator.userAgent.includes('MODUSDesktop'));
@@ -378,10 +382,12 @@ export default function LoginPage() {
               <Image src="/logo.png" alt="Modus" width={72} height={58} className="object-contain block dark:hidden mb-5" />
               <Image src="/logo-dark.png" alt="Modus" width={72} height={58} className="object-contain hidden dark:block mb-5" />
               <h1 className="font-serif text-[2rem] leading-[1.1] font-medium text-text">
-                The only AI you&apos;ll ever need.
+                {metaOffer ? `Your first month is $${DOLLAR_OFFER.firstMonth}.` : <>The only AI you&apos;ll ever need.</>}
               </h1>
               <p className="text-muted text-sm mt-3 leading-relaxed">
-                Sign in to pick up where you left off.
+                {metaOffer
+                  ? `Create your account to claim it. Ends ${DOLLAR_OFFER.endsLabel}.`
+                  : 'Sign in to pick up where you left off.'}
               </p>
             </div>
 
@@ -639,8 +645,8 @@ export default function LoginPage() {
               </>)}
             </div>
 
-            {/* Download desktop app — hidden inside the desktop shell */}
-            {!isDesktop && (
+            {/* Download desktop app: hidden inside the desktop shell and for $1 offer ad visitors */}
+            {!isDesktop && !metaOffer && (
               <div className="mt-5 flex justify-center">
                 <Link
                   href="/download/mac"

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { PaymentElement, useCheckoutElements } from '@stripe/react-stripe-js/checkout';
 import type { Cadence } from '@/lib/pricing';
-import { DOLLAR_OFFER } from '@/lib/offer';
+import { DOLLAR_OFFER, isLiveDollarCode } from '@/lib/offer';
 
 /**
  * The right-hand card: Stripe's Payment Element, a promo code field and the
@@ -16,12 +16,20 @@ export default function PaymentForm({
   dueToday,
   cadence,
   onDollarApplied,
+  onDollarCodeTyped,
+  dollarTyped = false,
 }: {
   planName: string;
   dueToday: number;
   cadence: Cadence;
   /** Told whether the $1 offer is applied to this session, so the summary can say so. */
   onDollarApplied?: (applied: boolean) => void;
+  /** Set only on MODUS monthly. Typing the $1 code calls this instead of applying
+   *  it here, because Stripe refuses it from the browser: the page saves the
+   *  code and starts a new session so the server attaches it. */
+  onDollarCodeTyped?: () => void;
+  /** The visitor typed the $1 code and this session was started for it. */
+  dollarTyped?: boolean;
 }) {
   const result = useCheckoutElements();
   const [paying, setPaying] = useState(false);
@@ -85,6 +93,12 @@ export default function PaymentForm({
       setPromoBusy(false);
       return;
     }
+    if (onDollarCodeTyped && isLiveDollarCode(promo)) {
+      setPromo('');
+      setPromoBusy(false);
+      onDollarCodeTyped();
+      return;
+    }
     const r = await checkout.applyPromotionCode(promo.trim());
     if (r.type === 'error') setPromoError(r.error.message);
     else setPromo('');
@@ -109,10 +123,19 @@ export default function PaymentForm({
     }
   }
 
+  // Typed the $1 code but the new session came back without it: Stripe refused it
+  // for this account (not a first payment, or the offer ended).
+  const dollarRefused = dollarTyped && !dollarApplied && !promoBusy;
+
   return (
     <div>
       <PaymentElement options={{ layout: 'tabs' }} />
 
+      {dollarRefused && (
+        <p role="alert" className="text-xs text-red-600 dark:text-red-400 mt-5">
+          {DOLLAR_OFFER.code} can&apos;t be used on this account. It is for a first payment on MODUS monthly.
+        </p>
+      )}
       <div className="mt-5">
         {discount ? (
           <div className="flex items-center justify-between text-sm">
