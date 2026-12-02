@@ -23,7 +23,7 @@ import { planCopy } from '@/lib/plan-copy';
 import AnimatedPrice from '@/components/marketing/AnimatedPrice';
 import CadenceToggle from '@/components/marketing/CadenceToggle';
 import PaymentForm from './PaymentForm';
-import { DOLLAR_OFFER, hasSavedDollarOffer, rememberDollarOffer } from '@/lib/offer';
+import { DOLLAR_OFFER, hasSavedDollarOffer, isLiveDollarCode, rememberDollarOffer } from '@/lib/offer';
 
 const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? '');
 
@@ -71,6 +71,19 @@ function appearance(dark: boolean): Appearance {
     },
   };
 }
+/**
+ * Instagram and Facebook open ad links in their own browser on Android, where
+ * Google Pay and saved cards don't show. An intent link reopens the same URL in
+ * Chrome; if Chrome isn't installed, Android follows the fallback URL instead.
+ */
+function chromeIntentUrl(url: URL): string {
+  const fallback = encodeURIComponent(url.toString());
+  return `intent://${url.host}${url.pathname}${url.search}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${fallback};end`;
+}
+function isAndroidMetaInApp(ua: string): boolean {
+  return /Android/i.test(ua) && /Instagram|FBAN|FBAV|FB_IAB/.test(ua);
+}
+
 const FONTS = [{ cssSrc: 'https://api.fontshare.com/v2/css?f[]=satoshi@1,2&display=swap' }];
 
 function Check() {
@@ -125,6 +138,12 @@ export default function CheckoutPage() {
   const from: From = fromParam === 'onboarding' || fromParam === 'paywall' || fromParam === 'start' ? fromParam : 'settings';
   const adPath = from === 'start';
   const apiFrom = adPath ? 'onboarding' : from;
+  // Meta ad visitors (the /start path or a utm_source=meta link). On phone
+  // widths their checkout puts the payment card first and drops the cadence
+  // switch. Desktop is unchanged (all of this is below the lg breakpoint).
+  const adVisitor = adPath || params.get('utm_source') === 'meta';
+  // Set on the client only, so server and first client render match.
+  const [chromeHref, setChromeHref] = useState<string | null>(null);
   // Set by PaymentForm once Stripe has applied the $1 code to this session.
   const [dollarApplied, setDollarApplied] = useState(false);
   // The visitor typed the $1 code into the promo box (PaymentForm).
@@ -168,6 +187,13 @@ export default function CheckoutPage() {
     q.set('cadence', next);
     router.replace(`/checkout?${q.toString()}`, { scroll: false });
   }
+
+  // A link that carries promo=ONEDOLLAR (the "Pay faster in Chrome" link below
+  // opens a browser with no saved code) saves it before the session starts, so
+  // the server attaches it the same way as from /start. Stripe still decides.
+  useEffect(() => {
+    if (adVisitor && isLiveDollarCode(params.get('promo'))) rememberDollarOffer();
+  }, [adVisitor, params]);
 
   // Signed out: sign in, then come straight back here.
   useEffect(() => {
@@ -228,6 +254,17 @@ export default function CheckoutPage() {
     setAttempt(a => a + 1);
   }
 
+  useEffect(() => {
+    if (!adVisitor || !isAndroidMetaInApp(navigator.userAgent)) { setChromeHref(null); return; }
+    const url = new URL(window.location.href);
+    if (plan === 'modus' && cadence === 'monthly' && hasSavedDollarOffer()) url.searchParams.set('promo', DOLLAR_OFFER.code);
+    setChromeHref(chromeIntentUrl(url));
+  }, [adVisitor, plan, cadence]);
+
+  // The ad sold MODUS monthly at $1, so phone checkout for ad visitors hides the
+  // Monthly/Annually switch. Someone who already chose annual still sees it.
+  const hideCadenceOnPhone = adVisitor && cadence === 'monthly';
+
   const copy = planCopy(plan);
   const price = PLAN_PRICING[plan];
   const annual = cadence === 'annual';
@@ -250,10 +287,12 @@ export default function CheckoutPage() {
       </div>
       <ThemeButton dark={dark} onToggle={toggleTheme} />
 
-      <div className="max-w-5xl mx-auto px-6 pt-24 pb-16 grid lg:grid-cols-[1fr_440px] gap-10 lg:gap-16 items-start">
-        {/* Order summary */}
-        <section>
+      <div className={`max-w-5xl mx-auto px-6 ${adVisitor ? 'pt-20' : 'pt-24'} lg:pt-24 pb-16 grid lg:grid-cols-[1fr_440px] gap-10 lg:gap-16 items-start`}>
+        {/* Order summary. Ad visitors on a phone see it after the payment card,
+            with only the feature list (the card carries the price). */}
+        <section className={adVisitor ? 'order-2 lg:order-none' : undefined}>
           <Link href={backHref} className="text-sm text-muted hover:text-text">&larr; Back</Link>
+          <div className={adVisitor ? 'hidden lg:block' : undefined}>
           <h1 className="font-serif text-[2.25rem] sm:text-[2.6rem] leading-[1.1] font-medium mt-6">Upgrade to {copy.name}</h1>
           <p className="text-muted mt-2">{copy.tagline}</p>
 
@@ -321,11 +360,12 @@ export default function CheckoutPage() {
             </>
           )}
 
-          <div className="mt-6 flex">
+          <div className={`mt-6 ${hideCadenceOnPhone ? 'hidden lg:flex' : 'flex'}`}>
             <div className="-ml-1"><CadenceToggle cadence={cadence} onChange={chooseCadence} /></div>
           </div>
+          </div>
 
-          <ul className="mt-8 space-y-3">
+          <ul className={`${adVisitor ? 'mt-5' : 'mt-8'} lg:mt-8 space-y-3`}>
             {copy.features.map(f => (
               <li key={f} className="flex items-start gap-2.5">
                 <Check />
@@ -336,7 +376,22 @@ export default function CheckoutPage() {
         </section>
 
         {/* Payment */}
-        <section className="bg-panel border border-border rounded-2xl p-6 sm:p-7 shadow-xl shadow-black/5">
+        <section className={`bg-panel border border-border rounded-2xl p-6 sm:p-7 shadow-xl shadow-black/5 ${adVisitor ? 'order-1 lg:order-none' : ''}`}>
+          {adVisitor && (
+            <div className="lg:hidden mb-5">
+              <h1 className="font-serif text-[1.75rem] leading-[1.15] font-medium">{copy.name}</h1>
+              <p className="text-sm text-muted mt-1">
+                {dollarApplied && !annual
+                  ? <><span className="text-text font-semibold">${DOLLAR_OFFER.firstMonth} due today</span>, then ${price.monthlyPrice}/mo. Cancel anytime.</>
+                  : annual ? `$${price.annualTotal} billed yearly.` : `$${price.monthlyPrice}/mo. Cancel anytime.`}
+              </p>
+              {chromeHref && (
+                <a href={chromeHref} className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-text underline underline-offset-2">
+                  Pay faster in Chrome (Google Pay)
+                </a>
+              )}
+            </div>
+          )}
           {user?.email && (
             <div className="mb-5">
               <p className="text-xs text-muted mb-1">Account</p>
