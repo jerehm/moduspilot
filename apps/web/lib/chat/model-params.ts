@@ -83,5 +83,25 @@ export function isReasoningModel(modelId: string): boolean {
  * the headroom costs nothing except on the long answers the user asked for.
  */
 export function maxTokensFor(modelId: string): number {
+  if (isLongThinker(modelId)) return 32000;
   return isReasoningModel(modelId) ? 16000 : 2048;
+}
+
+/**
+ * Models that think past 16000 on their own, at the DEFAULT (medium) effort.
+ *
+ * 12-02, prod: a PILOT user on claude-opus-5-5 got two blank answers in a row.
+ * Both ran ~2 minutes, finishReason 'length', exactly 16000 completion tokens,
+ * one step, zero tool calls, zero visible characters: every token went to
+ * thinking. The client's empty-answer retry then answered on Flash Lite, so a
+ * PILOT user asked Opus and got Flash Lite, twice. Sonnet and Fable were
+ * measured fine at 16000 (above); Opus was never measured until it broke.
+ *
+ * Keyed on the Opus FAMILY so the next Opus lands inside it. 32000 is still a
+ * cap, not a target, and the plan's cost ceilings bind on what is generated.
+ * It also has to fit maxDuration 300s on /api/chat: ~16000 tokens took ~120s,
+ * so 32000 is about the most this route can stream before it is killed.
+ */
+export function isLongThinker(modelId: string): boolean {
+  return /^claude-opus-/.test(canonicalModelId(modelId));
 }

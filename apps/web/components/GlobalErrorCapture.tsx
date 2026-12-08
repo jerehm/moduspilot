@@ -38,6 +38,13 @@ export function GlobalErrorCapture() {
       // Ignore resource-load failures (img/script/link 404s): no Error object,
       // empty message. Those aren't app crashes and would be pure noise.
       if (!event.error && !event.message) return;
+      const stack: string = event.error?.stack ?? '';
+      // Meta's in-app browser (Facebook/Instagram on Android) injects its own
+      // iabjs:// logger, which throws "Java object is gone" as an ad visitor
+      // leaves. Not our code: it was 10 of 12 prod error groups in the week of
+      // 12-01. A cross-origin "Script error." with no stack has nothing to act on.
+      if (stack.includes('iabjs://') || event.filename?.startsWith('iabjs://')) return;
+      if (event.message === 'Script error.' && !stack) return;
       report('window.onerror', event.message || String(event.error), event.error?.stack);
     }
 

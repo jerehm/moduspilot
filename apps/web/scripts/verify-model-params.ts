@@ -15,7 +15,7 @@
  *   cd apps/web && npx tsx scripts/verify-model-params.ts
  */
 import { PLATFORM_MODELS } from '../lib/models';
-import { needsExplicitTemperature, isReasoningModel, maxTokensFor } from '../lib/chat/model-params';
+import { needsExplicitTemperature, isReasoningModel, maxTokensFor, isLongThinker } from '../lib/chat/model-params';
 import { modelSupportsTools, rewriteNewGenOpenAIBody, rewriteClaudeThinkingBody, rewriteGeminiSignatureBody } from '../lib/chat/model';
 
 let failures = 0;
@@ -43,8 +43,14 @@ check('claude-opus-4-8 specifically — the model the `-5$` rule missed', needsE
 
 console.log('\n── thinking models must not get the 2048 cap ──');
 for (const m of PLATFORM_MODELS.filter(x => ['Anthropic', 'OpenAI', 'Google'].includes(x.provider))) {
-  check(`${m.id} gets reasoning headroom (16000)`, maxTokensFor(m.id) === 16000, maxTokensFor(m.id));
+  const want = isLongThinker(m.id) ? 32000 : 16000;
+  check(`${m.id} gets reasoning headroom (${want})`, maxTokensFor(m.id) === want, maxTokensFor(m.id));
 }
+
+console.log('\n── Opus thinks past 16000 at medium effort (12-02 prod blank answers) ──');
+check('claude-opus-5-5 gets 32000', maxTokensFor('claude-opus-5-5') === 32000, maxTokensFor('claude-opus-5-5'));
+check('a hypothetical claude-opus-6 gets 32000', maxTokensFor('claude-opus-6') === 32000);
+check('claude-sonnet-5-5 stays at 16000', maxTokensFor('claude-sonnet-5-5') === 16000, maxTokensFor('claude-sonnet-5-5'));
 
 console.log('\n── non-reasoning models keep the cheap cap ──');
 check('meta/llama-3.3-70b stays at 2048', maxTokensFor('meta/llama-3.3-70b') === 2048, maxTokensFor('meta/llama-3.3-70b'));
